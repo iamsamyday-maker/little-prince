@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>어린왕자의 달</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Cormorant+Garamond:wght@500&family=Dongle:wght@400;700&display=swap">
+<meta name="claude:search" content="A painterly space scene drawn in code. The Little Prince sits with his back turned on a dark moon beside a rose under glass, while the fox waits on a distant asteroid, before a huge pink planet and a swirling pastel galaxy. Four floating asteroids open songs and literature, and the moon opens ten lines from the novel. 어린왕자와 예술작품들의 상관관계에 관하여.">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:#0a0f26;overflow:hidden}
+#paint,#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* 가운데 그림: --s 는 스크립트가 화면에 맞춰 정하는 배율 */
+.sheet{position:fixed;left:50%;top:calc(50% + var(--dy,0px));width:calc(900px*var(--s,1));height:calc(1100px*var(--s,1));transform:translate(-50%,-50%);overflow:visible;pointer-events:none}
+#stage{position:fixed;inset:0;pointer-events:none;animation:float 10s ease-in-out infinite;will-change:transform}
+#moon{position:absolute}
+#moonhit{position:absolute;left:50%;top:calc(50% + 185px*var(--s,1) + var(--dy,0px));width:calc(430px*var(--s,1));aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto}
+.author{font:500 21px "Cormorant Garamond","Georgia",serif;letter-spacing:.14em}
+.korean{font:400 64px "Dongle","Malgun Gothic",sans-serif;fill:#2a1150;stroke:#fff1e4b0;stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.editor{font:400 46px "Dongle","Malgun Gothic",sans-serif;fill:#2a1150;stroke:#fff1e4b0;stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+#scarf{transform-origin:520px 455px;animation:wave 4.5s ease-in-out infinite}
+#tail{transform-origin:394px 528px;animation:wave 6s ease-in-out infinite reverse}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes wave{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(3deg)}}
+#far{position:fixed;pointer-events:none;animation:far 13s ease-in-out infinite}
+#boa{position:fixed;overflow:visible;pointer-events:none;will-change:transform;animation:boa 15s ease-in-out infinite}
+@keyframes boa{0%,100%{transform:translate(-50%,-50%) rotate(-7deg)}50%{transform:translate(calc(-50% + 12px),calc(-50% - 16px)) rotate(2deg)}}
+#far canvas,#far svg{position:absolute;display:block}
+#far svg{overflow:visible}
+@keyframes far{0%,100%{transform:translate(0,0) rotate(-1.5deg)}50%{transform:translate(4px,-9px) rotate(2deg)}}
+/* 이야기 창 (아래쪽 두 자리) */
+dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:24px;background:#232654;color:#f4f3ff;font:16px/1.7 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow:auto}
+dialog::backdrop{background:#0d1030b3}
+dialog .art{display:block;width:100%;height:auto}
+dialog .text{padding:22px clamp(18px,4vw,36px) 28px}
+dialog h2{margin:0 0 8px;font-size:clamp(23px,3.4vw,30px);line-height:1.25}
+dialog h3{margin:0 0 4px;font-size:18px;color:#ffd98a}
+dialog p{margin:0 0 14px}
+dialog .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px 32px;margin-top:16px}
+dialog a{display:inline-block;padding:10px 0;color:#ffd98a}
+dialog form{position:sticky;top:0;height:0;text-align:right;z-index:1}
+dialog form button{width:44px;height:44px;margin:12px;border:0;border-radius:50%;background:#151a44;color:#fff;cursor:pointer}
+dialog button:focus-visible,dialog a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.reel{display:flex;gap:12px;padding:64px 24px 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#1a1d47}
+.reel img{flex:0 0 min(100%,540px);width:0;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:center;border-radius:14px}
+.reel:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.turn{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px;background:#1a1d47}
+.turn button{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#3a3e7c;color:#fff;font:inherit;cursor:pointer}
+.turn button:hover{background:#4d529b}
+.turn button:disabled{opacity:.4;cursor:default}
+#poems{font-family:"Dongle","Malgun Gothic",sans-serif;font-size:25px;line-height:1.05}
+#poems h2{font-size:clamp(34px,4.600vw,42px);font-weight:400;line-height:1}
+#poems h3{font-size:32px;font-weight:400;line-height:1}
+#poems .verses{margin:0 0 26px;padding-bottom:14px;border-bottom:1px solid #6d6fae}
+#poems .verses h3{font-size:44px}
+#poems .who{margin:0 0 12px;color:#c9cbf5}
+#poems .verse{font-size:clamp(23px,6.400vw,30px);line-height:1.1;white-space:pre-line;color:#fff}
+#poems .verse.empty{font-size:25px;color:#c9cbf5}
+#pancreas .src{font-size:14px;color:#c9cbf5;margin-bottom:4px}
+/* 달 속의 구절 */
+
+#hint{position:fixed;left:50%;top:calc(50% + 318px*var(--s,1) + var(--dy,0px));transform:translate(-50%,-50%);min-height:44px;padding:8px 20px;border:1.500px solid #f3cf7a;border-radius:24px;background:#1b1238d9;color:#fff;font-size:26px;white-space:nowrap;cursor:pointer}
+#hint:hover{background:#454a80}
+#hint:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#quotes{background:#ece5dc;color:#2a2038;font-family:"Gowun Batang","Batang",serif}
+#quotes ol{list-style:none;margin:18px 0 20px;padding:0}
+#quotes li{padding:22px 0;border-top:1px solid #b9aeb4}
+#quotes li p{margin:0}
+#quotes .en{font-size:clamp(20px,2.900vw,25px);line-height:1.42;font-weight:700;text-wrap:balance}
+#quotes .ko{margin-top:6px;font-size:17px;color:#54496a}
+#quotes .by{margin-top:6px;font-size:14px;color:#6d6180}
+#quotes .src{font-size:14px;color:#54496a;margin:0}
+/* 누르는 운석 */
+.song{position:fixed;width:var(--bw,180px);transform:translate(-50%,-50%);padding:0;border:0;background:none;color:#fff;font:600 clamp(14px,1.9vmin,19px)/1.3 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;text-align:center;word-break:keep-all}
+.song canvas{position:relative;display:block;width:100%;aspect-ratio:5/4;transition:transform .35s;animation:drift 9s ease-in-out infinite}
+.song:nth-child(even) canvas{animation-delay:-4s}
+.song:hover canvas,.song[aria-expanded=true] canvas{transform:scale(1.09)}
+.song img{position:relative;display:block;width:72%;aspect-ratio:3/2;object-fit:cover;margin:-21% auto 9px;border:4px solid #fff8ee;border-radius:5px;box-shadow:0 6px 18px #0b0626aa;rotate:-4deg;transition:scale .35s}
+.song:nth-child(2) img{rotate:4deg}
+.song:hover img{scale:1.06}
+.song b,.song small{position:relative;display:table;margin:0 auto;padding:1px 10px;background:#170f33cc;border-radius:12px}
+.song b,.song small,#hint{font-family:"Dongle","Malgun Gothic",sans-serif;font-weight:400;line-height:.86}
+.song b{font-size:clamp(25px,3.300vmin,36px);margin-top:-4px;padding-top:5px}
+.song small{font-size:clamp(20px,2.500vmin,27px);padding-top:4px;color:#e9dcff;margin-top:2px}
+.song:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:20px}
+.song .aura{position:absolute;left:-8%;right:-8%;top:-10%;aspect-ratio:1.18;border-radius:50%;opacity:.55;transition:opacity .3s}
+.song:hover .aura,.song[aria-expanded=true] .aura{opacity:1}
+.song.playing .aura{animation:pulse 1.6s ease-in-out infinite}
+#song-tomorrow .aura{background:radial-gradient(closest-side,#96cdffcc,#96cdff00)}
+#song-3pm .aura{background:radial-gradient(closest-side,#ffd682cc,#ffd68200)}
+#story-poems .aura{background:radial-gradient(closest-side,#d2f8c8cc,#d2f8c800)}
+#story-pancreas .aura{background:radial-gradient(closest-side,#fff0f6dd,#ffaacd00)}
+@keyframes drift{0%,100%{rotate:-3deg;translate:0 0}50%{rotate:3deg;translate:0 -7px}}
+@keyframes pulse{50%{opacity:.4}}
+/* 배경 음악 */
+#bgm{position:fixed;z-index:2;left:16px;top:16px;display:flex;align-items:center;gap:10px;padding:8px;border-radius:16px;background:#170f33d9;color:#fff;font:400 24px/.86 "Dongle","Malgun Gothic",sans-serif}
+#bgm[hidden]{display:none}
+#bgv{width:106px;height:60px;border-radius:9px;overflow:hidden;background:#0a0f26;pointer-events:none}
+#bgv iframe{display:block;width:100%;height:100%;border:0}
+#bgm p{margin:0;max-width:150px}
+#bgm small{display:block;margin-top:3px;font-size:20px;color:#d9cdf5}
+#bgb{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#3a3e7c;color:#fff;cursor:pointer}
+#bgb svg{display:block;margin:auto}
+#bgb:hover{background:#4d529b}
+#bgb:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#bgb[aria-pressed=true] .off,#bgb[aria-pressed=false] .on{display:none}
+.narrow #bgm{left:50%;top:auto;bottom:8px;transform:translateX(-50%)}
+.narrow #bgm p{display:none}
+.narrow #bgv{width:78px;height:44px}
+#player{position:fixed;z-index:3;width:min(360px,calc(100vw - 32px));top:54%;left:50%;transform:translateX(-50%);padding:14px;border-radius:20px;background:#232654;color:#fff;box-shadow:0 18px 50px #0b0e2c99;font:16px/1.45 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#player[hidden]{display:none}
+#player header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#player h2{flex:1;margin:0;font-size:16px;line-height:1.35;word-break:keep-all}
+#player h2 span{display:block;font-weight:400;font-size:14px;color:#c9cbf5}
+#close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#3a3e7c;color:#fff;cursor:pointer}
+#close:hover{background:#4d529b}
+#close:focus-visible,#player a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#frame{height:204px;border-radius:12px;overflow:hidden;background:#151a44}
+#frame iframe{display:block;width:100%;height:100%;border:0}
+#note{margin:10px 2px 0;font-size:14px;color:#dfe0ff}
+#player a{display:inline-block;padding:10px 2px 0;color:#ffd98a}
+@media(max-aspect-ratio:13/10),(max-height:640px){#player{top:auto;bottom:16px}}
+@media(prefers-reduced-motion:reduce){#boa{animation:none!important;transform:translate(-50%,-50%) rotate(-5deg)}#stage,#far,#far *,#scene *,.song *{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="paint" aria-hidden="true"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<svg class="sheet" id="titles" viewBox="0 0 900 1100" role="img" aria-label="The Little Prince, Antoine de Saint-Exupéry. 어린왕자와 예술작품들의 상관관계에 관하여, 엮은이 손주영">
+  <defs>
+    <linearGradient id="gold-ink" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#f3cf7a"/><stop offset=".28" stop-color="#fff3c2"/><stop offset=".5" stop-color="#e2ad4c"/><stop offset=".72" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d99b3a"/></linearGradient>
+  </defs>
+  <g text-anchor="middle">
+    <defs><g id="hand" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(450 115) scale(1.120) translate(-184 0)">
+        <path d="M0 -68C12 -80 34 -72 64 -77M35 -74C31 -50 27 -24 30 -1M56 -4C72 -24 88 -60 82 -74C78 -84 68 -76 67 -58C66 -38 66 -18 66 0C68 -20 78 -36 88 -34C98 -32 90 -8 96 -1C100 3 106 -2 110 -8C124 -14 134 -24 130 -32C126 -40 112 -36 110 -20C108 -4 122 4 140 -8"/>
+        <path d="M182 -68C186 -76 194 -79 193 -70C190 -48 188 -25 183 -3C196 2 219 3 229 -9C233 -17 236 -25 238 -33C235 -20 233 -2 241 0C247 1 251 -4 255 -12C262 -28 268 -50 270 -72C266 -46 262 -14 268 -2C272 3 278 -2 282 -10C290 -28 296 -50 298 -74C294 -46 290 -14 296 -2C300 3 306 -2 310 -10C324 -30 336 -62 330 -76C326 -84 318 -74 318 -56C318 -36 316 -10 322 -2C327 3 334 -3 338 -9C352 -15 362 -25 358 -33C354 -41 340 -37 338 -21C336 -5 350 3 370 -10M254 -46C272 -52 294 -49 313 -54M241.500 -51L242 -50"/>
+      </g>
+      <g transform="translate(450 218) scale(1.120) translate(-113 0)">
+        <path d="M14 -68C13 -44 9 -20 5 1M-8 -56C0 -82 54 -90 56 -60C57 -38 30 -27 14 -31M52 -4C59 -14 63 -26 64 -40C66 -31 74 -31 81 -34C78 -22 74 -2 82 0C88 1 92 -5 96 -12C99 -20 101 -27 102 -34C99 -20 97 -2 104 0C110 1 114 -4 117 -12C120 -20 122 -28 123 -34C122 -22 121 -10 120 0C123 -18 132 -36 141 -34C150 -32 142 -8 148 -1C152 3 158 -2 162 -10M186 -28C182 -39 166 -37 163 -19C161 -1 178 4 198 -8C214 -14 225 -24 221 -32C217 -40 204 -36 202 -20C200 -4 214 4 236 -11"/>
+        <path d="M106 -72L109 -64L118 -64L111 -58L114 -50L106 -55L98 -50L101 -58L94 -64L103 -64Z" stroke-width="2"/>
+      </g>
+    </g></defs>
+    <use href="#hand" stroke="#140a2c" stroke-width="11" opacity=".55" transform="translate(2 4)"/>
+    <use href="#hand" stroke="url(#gold-ink)" stroke-width="7"/>
+    <path transform="translate(450 218) scale(1.120) translate(-113 0)" d="M106 -72L109 -64L118 -64L111 -58L114 -50L106 -55L98 -50L101 -58L94 -64L103 -64Z" fill="#fff0b8"/>
+    <text x="450" y="256" class="author" fill="#f6dc9a">ANTOINE DE SAINT-EXUPÉRY</text>    <text x="450" y="1022" class="korean" transform="translate(0 -204.400) scale(1 1.200)">어린왕자와 예술작품들의 상관관계에 관하여</text>
+    <text x="450" y="1072" class="editor">엮은이: 손주영</text>
+  </g>
+</svg>
+
+<svg id="boa" viewBox="0 0 360 124" role="img" aria-label="하늘을 떠다니는, 코끼리를 삼킨 보아뱀">
+  <g stroke="#2a1a2c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 108C24 100 46 101 62 96C78 90 76 50 90 26C100 8 134 6 156 16C186 28 210 22 230 40C246 54 246 82 262 92C286 100 312 92 336 90C352 88 358 98 350 104C332 112 290 110 250 112C170 116 90 114 40 114C24 114 4 116 6 108Z" fill="#b08d6c"/>
+    <path d="M70 104C86 94 84 54 97 32C106 16 134 14 153 23C182 35 206 30 224 46C239 60 238 86 252 100C190 106 120 106 70 104Z" fill="#f3ead2" stroke-width="2"/>
+    <path d="M100 99C105 92 106 84 103 74C97 64 97 50 105 41C115 30 134 29 146 36C170 30 203 35 216 50C228 62 229 82 229 101L210 101C210 94 208 88 203 84C188 88 172 88 160 84C156 90 156 96 156 102L135 102C135 92 133 86 129 80C120 82 117 84 115 90C112 100 104 106 90 104C80 102 78 99 81 96C88 99 96 101 100 99Z" fill="#6fa6c0" stroke-width="2.400"/>
+    <path d="M160 40C176 38 196 42 208 54M168 52C182 50 194 56 202 66M108 46C112 40 118 37 124 37" fill="none" stroke="#bfe0ea" stroke-width="4" opacity=".6"/>
+    <path d="M131 42C123 54 126 71 138 73C149 73 153 56 148 41" fill="#5b90ad" stroke-width="2.400"/>
+    <path d="M113 77C107 85 101 86 95 83C102 81 105 77 106 72Z" fill="#fffaf0" stroke-width="1.800"/>
+    <path d="M226 62C234 72 231 84 236 93" fill="none" stroke-width="2.600"/>
+    <circle cx="114" cy="53" r="6" fill="#fff" stroke-width="2"/><circle cx="113" cy="54" r="1.800" fill="#2a1a2c" stroke="none"/><circle cx="340" cy="97" r="2.600" fill="#2a1a2c" stroke="none"/>
+    <path d="M20 109C34 105 50 106 64 105M262 101C286 106 312 101 330 98" fill="none" stroke="#e2c6a0" stroke-width="2.400" opacity=".8"/>
+  </g>
+  <g fill="#ffc34d" stroke="#8a4a1c" stroke-width="1.200" stroke-linejoin="round"><path transform="translate(168 -22) rotate(10) scale(1.500)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(44 62) rotate(-8) scale(1.200)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(292 58) rotate(12) scale(1.300)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/></g>
+</svg>
+
+<div id="far">
+  <canvas id="foxrock" aria-hidden="true"></canvas>
+  <svg viewBox="320 434 142 112" role="img" aria-label="멀리 떨어진 운석 위에서 어린왕자를 바라보는 여우"><g transform="translate(782 0) scale(-1 1)" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 여우: 등을 보이고 앉아 왕자를 올려다본다 -->
+      <g stroke="#40182a" stroke-width="1.700">
+        <g id="tail">
+          <path d="M396 530C376 542 348 538 334 520C324 505 328 488 341 476C340 484 344 490 350 493C350 490 351 488 353 486C358 497 368 501 378 505C388 509 396 517 400 526Z" fill="url(#k-fox)"/>
+          <path d="M334 520C324 505 328 488 341 476C340 484 344 490 350 493C350 490 351 488 353 486C355 492 359 496 363 499C358 500 357 503 358 507C353 505 350 506 349 511C345 508 341 509 340 514C337 514 335 516 334 520Z" fill="#fbe9d2" stroke-width="1.200"/>
+          <path d="M346 524C360 532 376 532 390 526M356 516C368 522 380 523 392 521M364 508C374 512 384 515 392 518M334 500C336 496 338 492 340 488M342 504C343 500 344 498 346 496" fill="none" stroke="#ffc88c" stroke-width="1.100" opacity=".7"/>
+        </g>
+        <path id="f-body" d="M406 474C394 486 383 504 383 524C383 536 390 542 402 542L440 542C445 542 445 537 440 536L434 535C436 520 440 502 436 484C430 474 414 468 406 474Z" fill="url(#k-fox)"/>
+        <g id="fur-body" stroke="none"></g>
+        <path d="M437 482C442 498 439 514 433 527C427 516 423 500 424 484Z" fill="#fbe9d2" stroke-width="1.200"/>
+        <path d="M424 535L424 542L440 542C445 542 445 537 440 536L434 535ZM404 542C404 538 410 536 416 538C420 540 419 542 416 542Z" fill="#3a1a24" stroke-width="1.200"/>
+        <path d="M393 540C388 524 398 511 410 515C420 520 420 532 414 538M425 512C425 521 425 529 424 536" fill="none" stroke-width="1.300" opacity=".75"/>
+        <path d="M399 484C391 494 387 508 387 522" fill="none" stroke="#ffd9a8" stroke-width="1.500" opacity=".8"/>
+        <g transform="rotate(-9 420 472)">
+          <path id="f-head" d="M402 470C398 458 402 448 408 444L404 423C414 427 420 435 423 442L428 441C428 433 433 425 441 421C444 431 443 441 441 446C447 450 453 456 462 459C466 461 465 465 461 467C450 472 444 480 432 483C418 485 406 481 402 470Z" fill="url(#k-fox)"/>
+          <g id="fur-head" stroke="none"></g>
+          <path d="M462 466C451 471 444 480 432 483C424 484 416 482 411 477C420 474 429 471 437 466C446 462 454 462 463 464Z" fill="#fbe9d2" stroke-width="1.200"/>
+          <path d="M408 429C413 432 417 437 419 442L411 443ZM439 427C435 431 432 436 432 441L439 444C441 438 441 432 439 427Z" fill="#4a1a28" stroke="none"/>
+          <path d="M435 453C438 450.500 442 451.500 443.500 455C440.500 457.500 436.500 457 435 453Z" fill="#24131f" stroke-width=".8"/><circle cx="440.500" cy="453.300" r="1" fill="#fff" stroke="none"/>
+          <ellipse cx="463" cy="461.500" rx="3" ry="2.500" fill="#24131f" stroke="none"/>
+          <path d="M459 468C454 469 450 471 447 473" fill="none" stroke-width="1.100"/>
+        </g>
+      </g>
+  </g></svg>
+</div>
+
+<div id="stage">
+  <canvas id="moon" aria-hidden="true"></canvas>
+  <div id="moonhit"></div>
+  <svg class="sheet" id="scene" viewBox="0 0 900 1100" role="img" aria-label="달 위에 등을 돌리고 앉은 어린왕자와, 그 왼쪽 유리병 속의 붉은 장미">
+    <defs>
+      <linearGradient id="k-green" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5dcae"/><stop offset=".4" stop-color="#4f9d78"/><stop offset="1" stop-color="#1d4f55"/></linearGradient>
+      <linearGradient id="k-hair" x1="1" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#f4c65c"/><stop offset="1" stop-color="#b86c33"/></linearGradient>
+      <linearGradient id="k-scarf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98c"/><stop offset=".55" stop-color="#eb9d45"/><stop offset="1" stop-color="#b3562f"/></linearGradient>
+      <linearGradient id="k-fox" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a862"/><stop offset=".45" stop-color="#cf6233"/><stop offset="1" stop-color="#6d2a2c"/></linearGradient>
+      <linearGradient id="k-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c62c42"/><stop offset=".5" stop-color="#8a142c"/><stop offset="1" stop-color="#470a1c"/></linearGradient>
+      <linearGradient id="k-rose2" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#99182f"/><stop offset="1" stop-color="#37061a"/></linearGradient>
+      <linearGradient id="k-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fbf6a"/><stop offset="1" stop-color="#2c5b45"/></linearGradient>
+      <radialGradient id="k-shade"><stop offset="0" stop-color="#0f0a26" stop-opacity=".8"/><stop offset="1" stop-color="#0f0a26" stop-opacity="0"/></radialGradient>
+<linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#b9784f"/><stop offset="1" stop-color="#6b3f45"/></linearGradient>
+<linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#e9fbff" stop-opacity=".5"/><stop offset=".25" stop-color="#cfeeff" stop-opacity=".1"/><stop offset=".75" stop-color="#cfeeff" stop-opacity=".08"/><stop offset="1" stop-color="#e9fbff" stop-opacity=".34"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffb3b8" stop-opacity=".75"/><stop offset="1" stop-color="#ffb3b8" stop-opacity="0"/></radialGradient>
+<linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3243b"/><stop offset=".5" stop-color="#7e1129"/><stop offset="1" stop-color="#43081a"/></linearGradient>
+<linearGradient id="g-rose2" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#8f162f"/><stop offset="1" stop-color="#37061a"/></linearGradient>
+    </defs>
+    <g id="petit" transform="translate(450 742) scale(.960) translate(-168 -18)" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#0c0722" stroke-width="7" opacity=".5"><path transform="translate(0 0)" d="M0 0L1 36L15 34"/><path transform="translate(24 1)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/><path transform="translate(74 -1)" d="M1 37L0 1C10 -3 17 4 15 12C13 19 6 20 1 19"/><path transform="translate(98 0)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/><path transform="translate(124 1.5)" d="M-2 2L17 0M8 1L7 36"/><path transform="translate(147 -0.5)" d="M3 0L3 36"/><path transform="translate(160 0)" d="M-2 2L17 0M8 1L7 36"/><path transform="translate(206 1)" d="M1 37L0 1C10 -3 17 4 15 12C13 19 6 20 1 19"/><path transform="translate(230 -1)" d="M1 36L0 1C10 -3 17 4 15 11C13 18 6 19 1 19L16 36"/><path transform="translate(256 0)" d="M3 0L3 36"/><path transform="translate(271 1.5)" d="M0 36L1 0L14 35L15 -1"/><path transform="translate(296 -0.5)" d="M16 4C8 -5 0 6 0 19C0 33 8 40 16 32"/><path transform="translate(321 0)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/></g><g stroke="#f0cd78" stroke-width="3.600"><path transform="translate(0 0)" d="M0 0L1 36L15 34"/><path transform="translate(24 1)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/><path transform="translate(74 -1)" d="M1 37L0 1C10 -3 17 4 15 12C13 19 6 20 1 19"/><path transform="translate(98 0)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/><path transform="translate(124 1.5)" d="M-2 2L17 0M8 1L7 36"/><path transform="translate(147 -0.5)" d="M3 0L3 36"/><path transform="translate(160 0)" d="M-2 2L17 0M8 1L7 36"/><path transform="translate(206 1)" d="M1 37L0 1C10 -3 17 4 15 12C13 19 6 20 1 19"/><path transform="translate(230 -1)" d="M1 36L0 1C10 -3 17 4 15 11C13 18 6 19 1 19L16 36"/><path transform="translate(256 0)" d="M3 0L3 36"/><path transform="translate(271 1.5)" d="M0 36L1 0L14 35L15 -1"/><path transform="translate(296 -0.5)" d="M16 4C8 -5 0 6 0 19C0 33 8 40 16 32"/><path transform="translate(321 0)" d="M1 0L0 36M1 1L14 0M1 17L12 16M0 36L15 34"/></g><g fill="#f7d98a"><path transform="translate(4 -24) rotate(8)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(-27 10) rotate(-10) scale(.900)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(0 58) scale(.550)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(352 -16) rotate(14) scale(.950)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/><path transform="translate(346 54) scale(.600)" d="M0 -9L2.500 -3L9 -3L4 1.500L6 8L0 4L-6 8L-4 1.500L-9 -3L-2.500 -3Z"/></g></g>
+    <ellipse cx="502" cy="540" rx="76" ry="13" fill="url(#k-shade)"/><ellipse cx="397" cy="543" rx="42" ry="9" fill="url(#k-shade)" transform="rotate(-12 397 543)"/>
+
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(396 538) rotate(-10) scale(.545) translate(-331 -622)" id="rose">
+  <!-- 유리병 속 장미 -->
+  <g transform="translate(-14 4)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M287 612V622A58 13 0 0 0 403 622V612Z" fill="#4a2c35"/>
+    <path d="M289 622A56 12 0 0 0 401 622" fill="none" stroke="#a86e5b" stroke-width="1.500" opacity=".7"/>
+    <ellipse cx="345" cy="612" rx="58" ry="13" fill="url(#wood)"/>
+    <ellipse cx="346" cy="612" rx="49" ry="9.500" fill="#3b2433" opacity=".75"/>
+    <circle cx="345" cy="500" r="60" fill="url(#glow)" opacity=".55"/>
+    <!-- 가는 줄기와 가시 -->
+    <path d="M345 611C352 594 340 580 343 562C345 549 350 541 346 524" fill="none" stroke="#24402f" stroke-width="3.600"/>
+    <path d="M344.500 610C351 594 339 580 342 562C344 549 349 541 345.500 524" fill="none" stroke="#6fa071" stroke-width="1.300"/>
+    <path d="M347 594L353 590L348.500 599ZM342 576L335.500 572L342 569ZM346 552L352.500 549L348 545Z" fill="#7a3a3c"/>
+    <path d="M343 582C333 584 321 579 314 567C318 566 320 565 322 562C326 564 328 563 330 562C338 566 342 573 343 582Z" fill="#3f7050" stroke="#1d3529" stroke-width="1"/>
+    <path d="M344 566C354 566 366 560 372 547C368 547 366 545 364 543C360 545 358 545 356 544C348 549 344 557 344 566Z" fill="#2f5a47" stroke="#1d3529" stroke-width="1"/>
+    <path d="M316 568Q331 570 342 581M322 563L327 570M329 563L333 573M370 549Q355 554 345 565M364 544L360 552M357 545L353 555" fill="none" stroke="#9fcf9a" stroke-width=".8" opacity=".75"/>
+    <!-- 검붉은 꽃송이 -->
+    <g transform="translate(345.500 526) scale(.86 1.020) rotate(-7) translate(-345 -525)">
+      <path d="M345 519C338 522 333 529 332 537C338 533 342 530 344 526C343 533 344 538 346 542C349 537 349 531 348 526C351 530 355 532 360 534C358 527 352 521 345 519Z" fill="#335a42" stroke="#1d3529" stroke-width=".9"/>
+      <path d="M322 494C317 480 327 469 340 470C351 463 368 471 369 485C373 498 366 511 356 518C350 524 340 524 334 518C326 512 321 504 322 494Z" fill="#37061a"/>
+      <path d="M330 480C334 470 342 466 349 468C358 467 365 474 365 483L350 496L334 494Z" fill="url(#g-rose2)"/>
+      <path d="M322 495C315 491 315 482 322 478C330 483 335 491 338 500C341 510 343 518 345 525C331 523 322 509 322 495Z" fill="#7a1329"/>
+      <path d="M322 478C326 484 328 489 327 496C324 497 323 496 322 495C315 491 315 482 322 478Z" fill="#b52f45"/>
+      <path d="M369 488C376 486 377 477 370 473C361 477 355 487 352 498C349 508 347 518 345 525C361 523 371 506 369 488Z" fill="#540a1e"/>
+      <path d="M370 473C366 479 364 484 365 490C367 490 368 489 369 488C376 486 377 477 370 473Z" fill="#96203a"/>
+      <path d="M332 486C331 476 339 470 347 471C356 471 361 478 359 487C357 497 350 502 344 501C337 500 332 494 332 486Z" fill="url(#g-rose)"/>
+      <path d="M335 484C336 476 343 473 349 474C355 475 358 480 356 486C354 493 347 495 342 492C338 489 339 482 344 480C349 479 352 482 351 486C349 489 345 488 345 485" fill="none" stroke="#2b0412" stroke-width="1.700" stroke-linecap="round"/>
+      <path d="M336 481C338 476 343 474 348 474.500M341 485C342 482 345 481 348 482" fill="none" stroke="#e5747f" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+      <path d="M363 483C356 485 349 491 346 500C343 508 344 517 345 525C358 519 366 501 363 483Z" fill="#650c22"/>
+      <path d="M363 483C356 485 349 491 346 500C351 494 357 491 363.500 491C364 488 363.500 485 363 483Z" fill="#a3243a"/>
+      <path d="M327 489C334 487 343 491 349 499C354 507 352 517 345 525C333 520 326 505 327 489Z" fill="url(#g-rose)"/>
+      <path d="M327 489C334 487 343 491 349 499C351 502 351.500 504 351.500 506C344 498 336 495 327.500 497C327 494 327 491 327 489Z" fill="#c73d50"/>
+      <path d="M332 502C335 511 339 517 344 522M341 501C345 507 347 513 346 520M358 495C357 504 353 513 348 519M325 500C327 508 331 514 336 518" fill="none" stroke="#2b0412" stroke-width=".8" opacity=".55"/>
+      <path d="M329 490.500C335 489.500 341 492 346 497.500M319 485C319 482 320 481 322 480" fill="none" stroke="#f5a3a6" stroke-width="1.100" stroke-linecap="round" opacity=".85"/>
+      <circle cx="333" cy="506" r="1.600" fill="#fff" opacity=".85"/><circle cx="357" cy="500" r="1.200" fill="#fff" opacity=".7"/>
+    </g>
+    <path d="M362 609C366 603 374 603 379 607C374 612 367 613 362 609Z" fill="#8b1730"/><path d="M364 608Q371 604 377 607" fill="none" stroke="#dc6a74" stroke-width=".9"/>
+    <path d="M318 612C321 608 327 608 330 611C326 614 321 615 318 612Z" fill="#650c22"/>
+    <path d="M292 610V500Q292 438 345 438Q398 438 398 500V610A53 10 0 0 1 292 610Z" fill="url(#glass)" stroke="#e8f4ff" stroke-width="1.600" stroke-opacity=".85"/>
+    <path d="M300 596V506Q300 466 322 452Q309 470 308 508V590Q305 596 300 596Z" fill="#fff" opacity=".5"/>
+    <path d="M390 588V516M385 480Q379 462 366 453" fill="none" stroke="#fff" stroke-width="1.600" opacity=".6"/>
+    <path d="M294 606A51 9 0 0 0 396 606" fill="none" stroke="#fff" stroke-width="1.300" opacity=".55"/>
+    <circle cx="345" cy="431" r="7.500" fill="#b9c8df" fill-opacity=".6" stroke="#eef5ff" stroke-width="1.400"/><circle cx="342.500" cy="428.500" r="2" fill="#fff"/>
+  </g>
+
+      </g>
+      <!-- 어린왕자의 뒷모습: 가늘고 여린 몸 -->
+      <g transform="translate(20 -5)" stroke="#4a2136" stroke-width="1.500">
+        <path d="M456 522C446 527 439 534 434 541C452 549 510 549 528 541C522 534 515 527 505 522Z" fill="url(#k-green)"/>
+        <path d="M456 522C446 527 439 534 434 541C448 547 470 549 488 547C474 541 464 532 460 522Z" fill="#153f4a" opacity=".5" stroke="none"/>
+        <path d="M452 531C449 535 447 539 446 543M508 530C512 534 514 538 515 542M480 532C480 537 480 541 481 545" fill="none" stroke-width="1" opacity=".6"/>
+        <path d="M428 531C423 534 419 537 417 540C422 543 432 542 437 535ZM533 531C538 534 542 537 544 540C539 543 529 542 524 535Z" fill="#f9cdb0" stroke-width="1.200"/>
+        <path d="M457 453C447 465 441 487 437 507C435 517 431 526 427 532L436 536C442 527 446 516 449 506C452 494 455 484 458 473Z" fill="#2f7565"/>
+        <path d="M504 453C514 465 520 487 524 507C526 517 530 526 534 532L525 536C519 527 515 516 512 506C509 494 506 484 503 473Z" fill="url(#k-green)"/>
+        <path d="M466 446C456 450 451 458 452 470C454 486 458 497 457 508C455 517 453 524 455 530C470 537 491 537 506 530C508 524 506 517 504 508C503 497 507 486 509 470C510 458 505 450 495 446C486 443 475 443 466 446Z" fill="url(#k-green)"/>
+        <path d="M466 446C456 450 451 458 452 470C454 486 458 497 457 508C455 517 453 524 455 530C461 533 468 535 475 535C468 512 466 480 474 444C471 444 468 445 466 446Z" fill="#153f4a" opacity=".42" stroke="none"/>
+        <path d="M457 502C469 507 493 507 504 502L505 509C493 514 468 514 456 509Z" fill="url(#k-scarf)" stroke-width="1.100"/>
+        <path d="M481 460C480 474 481 488 481 500M466 474C465 484 466 492 467 498M496 472C497 482 496 491 495 498M470 516C468 522 467 527 467 531M492 516C494 522 495 527 495 531" fill="none" stroke-width="1" opacity=".5"/>
+        <path d="M507 458C515 470 520 488 524 505C526 514 529 522 532 528M506 466C505 482 501 494 502 501" fill="none" stroke="#fff0b8" stroke-width="1.500" opacity=".9"/>
+        <path d="M475 428L474 446H488L487 428Z" fill="#eeb393" stroke-width="1.200"/>
+        <g id="scarf">
+          <path d="M492 449C510 452 522 465 540 468C552 470 562 475 571 485C554 484 538 481 526 475C512 467 504 459 491 455Z" fill="#b8602f" stroke-width="1.200"/>
+          <path d="M491 442C516 434 530 449 553 443C574 438 592 447 616 461C609 462 605 466 606 473C587 463 571 459 553 462C530 465 514 456 492 454Z" fill="url(#k-scarf)" stroke-width="1.400"/>
+          <path d="M494 451C516 450 532 460 554 456C572 453 588 458 604 467M508 443C524 443 536 452 556 448C572 445 584 450 598 457" fill="none" stroke-width=".9" opacity=".6"/>
+          <path d="M498 441C518 437 532 451 554 445C572 441 588 448 606 458" fill="none" stroke="#fff3c4" stroke-width="1.500" opacity=".9"/>
+        </g>
+        <path d="M465 439C473 446 490 446 497 439C502 444 501 452 496 455C486 460 475 460 465 455C460 451 460 444 465 439Z" fill="url(#k-scarf)" stroke-width="1.400"/>
+        <path d="M463 447C474 453 489 453 499 446" fill="none" stroke-width="1" opacity=".6"/>
+        <g transform="translate(481 440) scale(.740 .780) translate(-501 -449)" stroke-width="1.900">
+        <path d="M464 414C457 411 453 418 456 425C458 431 464 433 468 430ZM537 414C544 411 548 418 545 425C543 431 537 433 533 430Z" fill="#f7c3a4" stroke-width="1.400"/>
+        <path d="M469 437C461 429 459 419 460 409C455 408 451 405 449 401C454 401 458 399 461 395C457 392 455 388 455 383C460 386 465 386 470 384C468 379 469 374 471 370C475 375 480 377 485 375C486 369 490 365 495 362C495 368 498 372 503 373C507 368 513 366 519 366C516 371 517 375 520 378C526 375 532 376 537 379C532 382 531 386 532 390C538 390 543 393 546 398C541 398 538 401 538 405C543 407 546 411 547 416C543 415 540 416 539 420C539 429 535 436 529 441C524 446 518 449 512 450C512 447 510 445 508 444C506 448 503 451 499 453C498 449 496 446 493 445C491 448 488 450 484 450C478 447 473 443 469 437Z" fill="url(#k-hair)"/>
+        <path d="M469 437C461 429 459 419 460 409C466 420 478 432 493 438C490 440 488 444 484 450C478 447 473 443 469 437Z" fill="#8f4c2c" opacity=".45" stroke="none"/>
+        <path d="M486 393C478 398 472 406 470 416M494 404C488 414 485 426 487 438M506 408C507 420 506 432 502 442M517 402C523 411 525 422 522 434M525 393C532 398 536 404 537 411M478 376C482 378 486 381 489 385M498 371C500 375 502 379 503 384M516 373C514 377 513 381 513 385M475 422C475 429 478 435 482 440M513 426C513 433 511 439 508 443" fill="none" stroke="#8f4c2c" stroke-width="1.100" opacity=".6"/>
+        <path d="M506 381C515 380 523 383 529 389M514 391C522 394 528 400 531 408M498 390C503 393 507 398 509 404" fill="none" stroke="#fffbe0" stroke-width="2.200" opacity=".85"/>
+        </g>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="a3"><stop offset="0" stop-color="#ffc0d0" stop-opacity=".75"/><stop offset="1" stop-color="#ffc0d0" stop-opacity="0"/></radialGradient>
+  <g id="petals"><ellipse cy="-15" rx="9.500" ry="14"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(72)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(144)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(216)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(288)"/></g>
+</defs></svg>
+
+<div id="songs">
+  <button class="song" id="song-tomorrow" aria-expanded="false" aria-controls="player" data-rock="11" data-glow="150,205,255"><span class="aura"></span><canvas></canvas><b>내일에서 기다릴게</b><small>투모로우바이투게더</small></button>
+  <button class="song" id="song-3pm" aria-expanded="false" aria-controls="player" data-rock="29" data-glow="255,214,130"><span class="aura"></span><canvas></canvas><b>만약 네가 4시에 온다면</b><small>NCT WISH</small></button>
+  <button class="song story" id="story-poems" aria-haspopup="dialog" data-dialog="poems" data-rock="47" data-glow="190,240,190"><span class="aura"></span><canvas></canvas><b>꽃, 풀꽃 2</b><small>김춘수, 나태주</small></button>
+  <button class="song story" id="story-pancreas" aria-haspopup="dialog" data-dialog="pancreas" data-rock="83" data-glow="255,170,205"><span class="aura"></span><canvas></canvas><b>너의 췌장을 먹고 싶어</b><small>스미노 요루</small></button>
+</div>
+
+<button id="hint" data-dialog="quotes" aria-haspopup="dialog">달을 눌러 문장 읽기</button>
+
+<dialog id="quotes" aria-labelledby="quotes-h">
+  <form method="dialog"><button aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/></svg></button></form>
+  <div class="text">
+    <h2 id="quotes-h">달에 남겨진 열 개의 문장</h2>
+    <ol id="lines"></ol>
+    <p class="src">앙투안 드 생텍쥐페리, 『Le Petit Prince』(1943). 프랑스어 원문의 문장을 영어와 한국어로 새로 옮겼습니다. 출간된 번역본의 문장과는 표현이 다릅니다.</p>
+  </div>
+</dialog>
+
+<dialog id="poems" aria-labelledby="poems-h">
+  <form method="dialog"><button aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form>
+  <svg class="art" viewBox="0 52 760 200" role="img" aria-label="밤 언덕에서 빛을 받는 분홍 꽃 한 송이와 그 옆의 작은 풀꽃들">
+    <defs><linearGradient id="n1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f6e"/><stop offset="1" stop-color="#d98a9b"/></linearGradient></defs>
+    <rect width="760" height="330" fill="url(#n1)"/>
+    <g fill="#fff"><circle cx="70" cy="52" r="2"/><circle cx="160" cy="110" r="1.500"/><circle cx="330" cy="40" r="2.200"/><circle cx="440" cy="92" r="1.500"/><circle cx="560" cy="46" r="2"/><circle cx="640" cy="120" r="1.600"/><circle cx="500" cy="150" r="1.200"/></g>
+    <circle cx="236" cy="130" r="120" fill="url(#a3)"/>
+    <path d="M0 262Q200 196 420 250T760 226V330H0Z" fill="#4f9a80"/><path d="M0 296Q240 236 480 290T760 272V330H0Z" fill="#2f7470"/>
+    <path d="M236 262Q230 200 236 140M236 220Q196 216 184 182Q226 182 236 220M236 204Q274 198 284 166Q246 168 236 204" fill="#5fb173" stroke="#3d8a57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(236 122) scale(2.500)" fill="#ff8ea6"><use href="#petals"/><circle r="9" fill="#ffe08a"/></g>
+    <path d="M470 282V246M520 290V236M566 286V252M612 284V240M656 280V254" stroke="#8fd08a" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#fff"><g transform="translate(470 240) scale(.6)"><use href="#petals"/><circle r="8" fill="#ffd05e"/></g><g transform="translate(566 246) scale(.55)"><use href="#petals"/><circle r="8" fill="#ffd05e"/></g><g transform="translate(656 248) scale(.6)"><use href="#petals"/><circle r="8" fill="#ffd05e"/></g></g>
+    <g fill="#cdb8ff"><g transform="translate(520 228) scale(.8)"><use href="#petals"/><circle r="8" fill="#ffd05e"/></g><g transform="translate(612 232) scale(.72)"><use href="#petals"/><circle r="8" fill="#ffd05e"/></g></g>
+  </svg>
+  <div class="text">
+    <h2 id="poems-h">이름을 부르고, 오래 알아 가는 일</h2>
+    <p>여우가 말한 길들임은 수많은 것 가운데 하나를 특별하게 만드는 일입니다. 두 시도 꽃을 빌려 같은 마음을 이야기합니다.</p>
+    <div class="two">
+      <section><h3>꽃, 김춘수</h3><p>스쳐 가던 존재가 이름으로 불리면서 비로소 의미를 얻습니다. 정원에 핀 수천 송이 장미 앞에서도 어린왕자가 자기 별의 한 송이를 떠올린 까닭과 닮았습니다.</p></section>
+      <section><h3>풀꽃 2, 나태주</h3><p>상대를 하나씩 더 알아 갈수록 사이도 한 걸음씩 가까워집니다. 날마다 조금씩 다가앉으라던 여우의 부탁과 이어집니다.</p></section>
+    </div>
+    <a href="https://m.blog.naver.com/johannaday/223302669242" target="_blank" rel="noopener">블로그 글에서 이어 보기</a>
+  </div>
+</dialog>
+
+<dialog id="pancreas" aria-labelledby="pancreas-h">
+  <form method="dialog"><button aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form>
+  <svg class="art" viewBox="0 0 760 240" role="img" aria-label="작은 별 위에서 꽃을 피운 나무 한 그루">
+    <defs><linearGradient id="n2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1f55"/><stop offset="1" stop-color="#b56a9c"/></linearGradient></defs>
+    <rect width="760" height="240" fill="url(#n2)"/>
+    <g fill="#fff"><circle cx="80" cy="50" r="2"/><circle cx="170" cy="120" r="1.500"/><circle cx="250" cy="40" r="2"/><circle cx="540" cy="60" r="1.700"/><circle cx="620" cy="130" r="2"/><circle cx="690" cy="44" r="1.500"/></g>
+    <circle cx="382" cy="420" r="230" fill="#6a5a9e"/><circle cx="382" cy="436" r="230" fill="#4c4184"/>
+    <path d="M382 194C380 160 384 138 382 112M382 156C366 142 356 130 348 100M383 146C400 132 412 118 418 92" fill="none" stroke="#5b3a3c" stroke-width="9" stroke-linecap="round"/>
+    <g fill="#ffb3cb" stroke="#e783a8" stroke-width="1.500"><circle cx="330" cy="96" r="15"/><circle cx="352" cy="74" r="15"/><circle cx="380" cy="62" r="15"/><circle cx="410" cy="70" r="15"/><circle cx="434" cy="92" r="15"/><circle cx="362" cy="108" r="15"/><circle cx="402" cy="104" r="15"/><circle cx="384" cy="86" r="15"/></g>
+    <g fill="#ffd3e0"><circle cx="300" cy="150" r="4"/><circle cx="462" cy="140" r="4"/><circle cx="446" cy="172" r="3.500"/><circle cx="322" cy="182" r="3.500"/></g>
+  </svg>
+  <div class="text">
+    <h2 id="pancreas-h">너의 췌장을 먹고 싶어</h2>
+    <p>스미노 요루의 소설과 이를 옮긴 애니메이션에서 『어린 왕자』는 두 사람을 잇는 책입니다. 사쿠라가 '나'에게 빌려준 책이 바로 『어린 왕자』입니다.</p>
+    <p>소녀는 작은 별의 마른 나무에 물을 주고, 바람막이를 세우고, 유리 덮개를 씌웁니다. 어린왕자가 장미를 돌보던 모습과 꼭 닮았습니다. 그렇게 곁을 지킨 끝에 나무에는 꽃이 핍니다.</p>
+    <a href="https://m.blog.naver.com/johannaday/223302669242" target="_blank" rel="noopener">블로그 글에서 이어 보기</a>
+  </div>
+</dialog>
+
+<div id="bgm" role="group" aria-label="배경 음악" hidden>
+  <div id="bgv"></div>
+  <p>Late night feelings<small id="bgs">Mylesxiety</small></p>
+  <button id="bgb" aria-label="배경 음악" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500H7.500L12 5.500V18.500L7.500 14.500H4Z" fill="currentColor"/><path class="on" d="M15.500 9C17 10.500 17 13.500 15.500 15M18 6.500C21 9.500 21 14.500 18 17.500"/><path class="off" d="M16 9.500L21 14.500M21 9.500L16 14.500"/></svg></button>
+</div>
+
+<section id="player" aria-label="음악 플레이어" hidden>
+  <header><h2 id="now"></h2><button id="close" aria-label="플레이어 닫기"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></header>
+  <div id="frame"></div>
+  <p id="note" hidden></p>
+  <a id="yt" target="_blank" rel="noopener">유튜브에서 열기</a>
+</section>
+
+<script>
+{
+const el=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
+// 부드러운 잡음과 색 섞기
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const P=a=>a.map(hex);
+const pick=(p,t)=>{t=clamp(t)*(p.length-1);const i=Math.min(p.length-2,Math.floor(t)),f=t-i;return p[i].map((v,k)=>v+(p[i+1][k]-v)*f)};
+const blend=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+const css=(c,j=0,a=1)=>{const d=(rnd()-.5)*j;return`rgba(${c.map(v=>Math.round(clamp(v+d+(rnd()-.5)*j*.5,0,255)))},${a})`};
+// 붓자국 하나
+function dab(g,x,y,a,len,w,col,bend=0){
+  const c=Math.cos(a)*len/2,s=Math.sin(a)*len/2;
+  g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x-c,y-s);g.quadraticCurveTo(x-s*bend,y+c*bend,x+c,y+s);g.stroke();
+}
+
+const NIGHT=P(['#05060f','#0a0f26','#111c46','#1e2f72','#3a3f98','#6a58b0']);
+const SWIRL=P(['#fff3d6','#fbd3c0','#f3a9b8','#e88fae','#c98bd0','#a58ae0','#93a9ea','#f0a6c6','#fbd9d6','#d68fc4']);
+const SUN=P(['#e06a86','#ee8791','#dd8bd0','#f29a92','#f8b38c','#fcd3a0','#ffe9bf']);
+const ROCK=P(['#1a1530','#2f2848','#4d4566','#776c88','#a8979f','#e0bfb0','#ffe9d2']);
+const MOON=P(['#120d2c','#1f1846','#302a66','#4a4288','#7d6ca8','#d9a6b0','#ffe3b4']);
+
+let W,H,D,S,ox,oy,G;
+const X=v=>ox+v*S,Y=v=>oy+v*S;
+
+// 은하의 색과 결: 타원을 소용돌이로 휘젓고, 그 등고선을 따라 붓이 흐른다
+const EDDY=[[.2,.62,.1,1.5],[.31,.84,.13,-2.2],[.67,.87,.12,2.3],[.84,.95,.11,-1.8],[.05,.86,.12,1.9],[.47,.98,.11,1.7]];
+function phi(x,y){
+  const M=Math.max(W,H);
+  for(const[a,b,r,s]of EDDY){const dx=x-a*W,dy=y-b*H,R=r*M,d=Math.hypot(dx,dy);if(d<R){const k=s*(1-d/R)**2,c=Math.cos(k),n=Math.sin(k);x=a*W+dx*c-dy*n;y=b*H+dx*n+dy*c}}
+  const wx=(noise(x/G.k*2.1+7,y/G.k*2.1)-.5)*G.k*.17,wy=(noise(x/G.k*2.1,y/G.k*2.1+31)-.5)*G.k*.13;x+=wx;y+=wy;
+  const dx=x-G.x,dy=y-G.y,u=dx*G.c+dy*G.s,v=-dx*G.s+dy*G.c;
+  return Math.hypot(u/G.a,v/(v>0?G.b*2.6:G.b));
+}
+function field(x,y){
+  const h=2.5,r=phi(x,y),gx=phi(x+h,y)-r,gy=phi(x,y+h)-r,dir=Math.atan2(gx,-gy);
+  const n=noise(x/G.k*1.7+3,y/G.k*1.7+9),m=noise(x/G.k*8+20,y/G.k*8);
+  const edge=clamp((r-.9-(n-.5)*.2)/.24),sw=.5+.5*Math.sin(r*24+n*3);
+  let c=pick(SWIRL,clamp(r*.6+sw*.42+(m-.5)*.2-.12));
+  if(r<.5)c=blend(c,[255,240,214],(.5-r)*.7);
+  if(edge>0){
+    const h2=clamp(1-(r-.9)/(1.25*G.up));
+    const sky=pick(NIGHT,clamp(h2*.9+(sw-.5)*.12+(n-.5)*.26+(m-.5)*.1));
+    c=blend(c,sky,edge);
+    if(sw>.6&&h2<.75)c=blend(c,[22,78,104],(sw-.6)*.75);
+  }
+  return{c,dir,edge,r};
+}
+function rock(g,cx,cy,R,sd,o={}){
+  const keep=seed;seed=sd*7919+13;for(let i=0;i<5;i++)rnd();
+  const n=o.smooth?90:22,sq=o.smooth?1:o.sq||.64+rnd()*.13,tilt=o.tilt??-.95+rnd()*.5,pts=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU,k=o.smooth?1+(noise(Math.cos(a)*6+9,Math.sin(a)*6+9)-.5)*.012:.84+rnd()*.17,px=Math.cos(a)*k,py=Math.sin(a)*k*sq;pts.push([cx+(px*Math.cos(tilt)-py*Math.sin(tilt))*R,cy+(px*Math.sin(tilt)+py*Math.cos(tilt))*R])}
+  const path=()=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath()};
+  const la=o.light??-.6,lx=Math.cos(la),ly=Math.sin(la),pal=o.pal||ROCK,rim=o.rim||[255,214,190];
+  g.save();g.lineCap='round';path();g.fillStyle=css(pal[1]);g.fill();path();g.clip();
+  const f=2.6/R,off=sd*3.1;
+  const lum=(x,y)=>{
+    const u=(x-cx)/R,v=(y-cy)/R,q=u*u+v*v,z=Math.sqrt(Math.max(0,1-q));
+    // 각진 면: 칸마다 기울기를 조금씩 다르게
+    const cell=o.smooth?0:(hash(Math.floor(u*3.2+noise(u*2+off,v*2)*2),Math.floor(v*3.2+off))-.5)*.42;
+    return clamp((u*lx+v*ly)*.62+z*(o.smooth?.1:.2)+.26+cell+(noise(x*f*3+off,y*f*3)-.5)*.42);
+  };
+  const N=o.smooth?5200:Math.min(1500,260+R*11|0);
+  for(let i=0;i<N;i++){
+    const a=rnd()*TAU,k=Math.sqrt(rnd()),x=cx+Math.cos(a)*k*R,y=cy+Math.sin(a)*k*R,p=1-i/N;
+    const L=lum(x,y),d=a+Math.PI/2+(noise(x*f*2,y*f*2+off)-.5)*2.4;
+    dab(g,x,y,d,R*(.05+.2*p)*(o.smooth?.8:1),R*(.018+.075*p)*(o.smooth?.75:1),css(pick(pal,L*(o.smooth?.7:.88)),20,.8),(rnd()-.5)*.5);
+  }
+  // 분화구
+  const C=o.craters||Array.from({length:3+(rnd()*3|0)},()=>{const a=rnd()*TAU,k=rnd()*.6;return[Math.cos(a)*k,Math.sin(a)*k*.8,.08+rnd()*.13]});
+  for(const[u,v,r]of C){
+    const x=cx+u*R,y=cy+v*R,rr=r*R,fl=Math.sqrt(Math.max(.2,1-(u*u+v*v)*.75)),an=Math.atan2(v,u);
+    g.save();g.translate(x,y);g.rotate(an);g.scale(fl,1);
+    const q=g.createRadialGradient(0,0,rr*.1,0,0,rr);q.addColorStop(0,css(pal[1],0,.95));q.addColorStop(.8,css(pal[0],0,.9));q.addColorStop(1,css(pal[0],0,0));g.fillStyle=q;g.beginPath();g.arc(0,0,rr,0,TAU);g.fill();
+    for(let i=0;i<46;i++){const a=rnd()*TAU,b=(.5+.5*Math.cos(a+an-la-Math.PI))**2;if(b<.22)continue;dab(g,Math.cos(a)*rr,Math.sin(a)*rr,a+Math.PI/2,rr*(.2+rnd()*.3),rr*(.05+rnd()*.13),css(pick(pal,.3+b*.42),24,.55),-.2)}
+    g.restore();
+  }
+  // 빛을 받은 가장자리
+  for(let i=0;i<(o.smooth?900:170);i++){
+    const j=Math.floor(rnd()*n),p=pts[j],q=pts[(j+1)%n],t=rnd(),x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;
+    const l=((x-cx)*lx+(y-cy)*ly)/R,b=o.smooth?clamp(l*.75+.5):clamp(l*1.2);
+    if(b<.08)continue;
+    const w=o.smooth?R*.016:R*.05,ins=rnd()*w*1.4;
+    dab(g,x-(x-cx)/R*ins,y-(y-cy)/R*ins,Math.atan2(q[1]-p[1],q[0]-p[0]),R*(o.smooth?.07:.16),w*(.35+rnd()*.7),css(rim,26,b*(o.smooth?.8:.7)));
+  }
+  g.restore();seed=keep;
+}
+
+function fit(c,w,h){c.width=Math.round(w*D);c.height=Math.round(h*D);const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.lineCap='round';return g}
+
+function paint(){
+  W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);
+  // 화면 비율에 맞춰 가운데 그림의 크기와 운석 자리를 정한다
+  const bw=clamp(Math.min(W,H)*.23,118,236),bh=bw*.8+52;
+  S=Math.min(W/900,H/1100);
+  let side=(W-780*S)/2>=bw+8;
+  if(!side&&(H-1100*S)/2<bh+bw*.36-34){
+    const a=(W-2*bw-16)/780,b=(H-2*(bh+bw*.36)+68)/1100;side=a>=b;S=Math.min(S,Math.max(a,b));
+  }
+  ox=(W-900*S)/2;oy=(H-1100*S)/2+(side?0:16);
+  const R=document.documentElement.style;document.documentElement.classList.toggle('narrow',!side);R.setProperty('--s',S);R.setProperty('--dy',(side?0:16)+'px');R.setProperty('--bw',bw+'px');
+  const cx=side?(W/2-390*S)/2:bw/2+4,out=side?Math.min(W*.03,30):0;
+  [['song-tomorrow',cx+out,side?H*.31:6+(bh+bw*.36)/2,1],['song-3pm',W-cx-out,side?H*.29:6+(bh+bw*.36)/2,1],['story-poems',cx,side?H*.76:H-6-bh/2,1],['story-pancreas',W-cx,side?H*.79:H-6-bh/2,1]]
+    .forEach(([id,x,y])=>{const b=el(id);b.style.left=x+'px';b.style.top=y+'px'});
+
+  seed=7;const g=fit(el('paint'),W,H),k=Math.min(W,H)/1000,land=W>H;
+  G={x:W*(land?.4:.42),y:H*(land?.86:.8),t:land?.3:.42,a:W*(land?.72:1.15),b:H*(land?.4:.3),k:Math.max(W,H)*.42,up:land?1.5:1.9};G.c=Math.cos(G.t);G.s=Math.sin(G.t);
+  g.fillStyle='#0a0f26';g.fillRect(0,0,W,H);
+  const area=W*H/1e6/(k*k),lay=[[1500,120,46,16,.95],[3600,72,21,26,.8],[5200,44,9,34,.75],[3600,30,3.6,46,.7]];
+  for(const[n,len,w,j,al]of lay)for(let i=0;i<n*Math.min(2,area);i++){
+    const x=rnd()*W,y=rnd()*H,f=field(x,y);
+    dab(g,x,y,f.dir,len*k*(.6+rnd()*.9),w*k*(.6+rnd()*.7),css(f.c,j*(f.edge>.5?.55:1),al),(rnd()-.5)*.35);
+  }
+  // 은하 위의 밝은 물결
+  for(let i=0;i<230;i++){
+    let x=rnd()*W,y=H*(.3+rnd()*.75);if(phi(x,y)>1.02)continue;
+    g.strokeStyle=css(rnd()<.7?[255,243,228]:rnd()<.5?[150,120,220]:[232,120,160],14,.3+rnd()*.4);g.lineWidth=(1+rnd()*4.2)*k;g.beginPath();g.moveTo(x,y);
+    let last=null;const N=14+rnd()*46|0;
+    for(let n=0;n<N;n++){const r=phi(x,y),a=Math.atan2(phi(x+2.5,y)-r,-(phi(x,y+2.5)-r));if(last!==null&&Math.cos(a-last)<.4)break;last=a;x+=Math.cos(a)*6*k;y+=Math.sin(a)*6*k;g.lineTo(x,y)}
+    g.stroke();
+  }
+  // 뒤쪽의 큰 분홍 행성
+  const sx=X(588),sy=Y(478),sr=216*S;
+  let q=g.createRadialGradient(sx,sy,sr*.9,sx,sy,sr*1.55);q.addColorStop(0,'rgba(255,150,150,.62)');q.addColorStop(.35,'rgba(214,110,170,.26)');q.addColorStop(1,'rgba(160,90,190,0)');g.fillStyle=q;g.beginPath();g.arc(sx,sy,sr*1.55,0,TAU);g.fill();
+  g.save();g.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,r=sr*(1+(noise(Math.cos(a)*9+5,Math.sin(a)*9+5)-.5)*.012);g.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}g.clip();
+  g.fillStyle='#f29a92';g.fillRect(sx-sr*1.1,sy-sr*1.1,sr*2.2,sr*2.2);
+  for(let i=0;i<4200;i++){
+    const p=1-i/4200,x=sx+(rnd()*2-1)*sr*1.04,y=sy+(rnd()*2-1)*sr*1.04,u=(x-sx)/sr,v=(y-sy)/sr;
+    const t=.5+(v*.84-u*.34)*.5+(noise(u*1.5+4,v*4.6+u+2)-.5)*.55;
+    let c=pick(SUN,t);const e=Math.hypot(u,v);if(e>.82)c=blend(c,[226,92,122],(e-.82)*2.4*clamp(.6-v));
+    dab(g,x,y,.3+(noise(u*2,v*2+7)-.5)*.7,sr*(.09+.22*p),sr*(.014+.06*p),css(c,20,.8),(rnd()-.5)*.3);
+  }
+  g.restore();
+  // 떠다니는 작은 운석들
+  const L=side?[[.985,.045,.15],[.022,.5,.062],[.06,.09,.03],[.245,.12,.02],[.3,.42,.017],[.335,.66,.026],[.725,.81,.02],[.965,.53,.045],[.745,.1,.022],[.695,.88,.03],[.025,.93,.05],[.98,.97,.06],[.42,.985,.012],[.66,.37,.011],[.2,.555,.013],[.84,.545,.016]]
+    :[[.99,.31,.05],[.02,.36,.06],[.07,.56,.03],[.5,.03,.03],[.96,.69,.05],[.04,.74,.036],[.5,.965,.026],[.4,.09,.014],[.63,.93,.014]];
+  L.forEach(([x,y,r],i)=>Math.abs(x*W-W/2)<390*S&&y*H>Y(40)&&y*H<Y(1085)||rock(g,x*W,y*H,r*Math.min(W,H)*1.05,i+101,{light:Math.atan2(sy-y*H,sx-x*W)}));
+
+  // 달과 빛의 고리
+  const mr=215*S,box=mr*3.6,mc=el('moon'),m=fit(mc,box,box);mc.style.width=mc.style.height=box+'px';mc.style.left=X(450)-box/2+'px';mc.style.top=Y(735)-box/2+'px';
+  const c0=box/2;
+  const ring=(a,b)=>{for(const[w,al,rx]of[[16,.1,1.52],[7,.3,1.52],[2.4,.95,1.52],[1.2,.6,1.6],[1.6,.55,1.43]]){m.strokeStyle=`rgba(255,238,205,${al})`;m.lineWidth=w*S;m.beginPath();m.ellipse(c0,c0+mr*.16,mr*rx,mr*rx*.235,.27,a,b);m.stroke()}};
+  q=m.createRadialGradient(c0,c0,mr*.96,c0,c0,mr*1.3);q.addColorStop(0,'rgba(255,222,176,.75)');q.addColorStop(.3,'rgba(255,170,180,.28)');q.addColorStop(1,'rgba(255,170,190,0)');m.fillStyle=q;m.beginPath();m.arc(c0,c0,mr*1.3,0,TAU);m.fill();
+  ring(Math.PI,TAU);
+  rock(m,c0,c0,mr,5,{smooth:1,pal:MOON,light:-1.05,rim:[255,232,186],craters:[[-.36,-.46,.17],[.42,-.3,.12],[-.8,-.12,.08],[.6,.22,.15],[-.3,.42,.21],[.3,.55,.14],[-.02,-.62,.07],[-.72,.42,.08],[.74,-.18,.06],[-.1,.78,.1]]});
+  ring(0,Math.PI);
+  // 달 아래로 밀려와 부서지는 물결
+  const FOAM=P(['#fff6e2','#ffdccb','#f7b3c4','#d99ad6','#a99aea']);
+  for(let i=0;i<620;i++){
+    const a=.5+rnd()*2.3,o1=Math.sin((a-.5)/2.3*Math.PI),r=mr*(1.03+(rnd()-.42)*.17*o1+Math.sin(a*9)*.016),len=mr*(.05+rnd()*.13);
+    dab(m,c0+Math.cos(a)*r,c0+Math.sin(a)*r,a+Math.PI/2+Math.sin(a*9)*.35,len,mr*(.008+rnd()*.026),css(pick(FOAM,rnd()*.9+(r/mr-1)*1.2),18,.72*o1+.08),(rnd()-.5)*.7);
+  }
+
+  const bo=el('boa');const lo=cx+out+bw/2,hi=X(325);bo.style.width=(side?Math.min(250*S,hi-lo-12):165*S)+'px';bo.style.left=(side?(lo+hi)/2:X(172))+'px';bo.style.top=Y(330)+'px';
+  // 여우가 혼자 앉은 먼 운석
+  const fr=(side?58:54)*S,fx=side?965:838,fy=side?600:610,fw=fr*2.4,far=el('far'),fc=el('foxrock'),fv=far.querySelector('svg'),f3=fit(fc,fw,fw);
+  far.style.left=X(fx)-fw/2+'px';far.style.top=Y(fy)-fw/2+'px';far.style.width=far.style.height=fw+'px';fc.style.width=fc.style.height=fw+'px';
+  rock(f3,fw/2,fw/2,fr,211,{sq:.72,tilt:.22,light:Math.atan2(478-fy,588-fx),craters:[[-.35,.1,.15],[.25,.3,.12],[.5,-.02,.09]]});
+  const vw=(side?92:80)*S;fv.style.width=vw+'px';fv.style.left=fw/2-vw*.5+'px';fv.style.top=fw/2-fr*.62-vw*.79+'px';
+
+  // 누르는 운석 네 개
+  for(const b of document.querySelectorAll('.song')){
+    const c=b.querySelector('canvas'),w=bw,h=bw*.8,g2=fit(c,w,h),gl=b.dataset.glow.split(',').map(Number),r=b.getBoundingClientRect();
+    rock(g2,w/2,h/2,h*.47,+b.dataset.rock,{light:Math.atan2(sy-r.top-h/2,sx-r.left-w/2),rim:blend(gl,[255,255,255],.35)});
+  }
+  fit(el('sky'),W,H);draw(0);
+}
+
+// 반짝이는 별은 그림 위에 따로 그린다
+const stars=Array.from({length:300},()=>({x:rnd(),y:rnd()**1.25,z:rnd(),p:rnd()*6.28,h:rnd()}));
+const glints=[[.12,.13,20],[.345,.14,15],[.86,.12,17],[.7,.24,26],[.3,.5,13],[.93,.36,18],[.07,.63,14],[.72,.72,18],[.36,.8,12],[.9,.62,13],[.6,.07,11],[.42,.05,13],[.17,.95,14],[.8,.95,12]];
+let mx=0,my=0,px=0,py=0;
+function glint(g,x,y,r,col){
+  const q=g.createRadialGradient(x,y,0,x,y,r*1.5);q.addColorStop(0,col+'aa');q.addColorStop(1,col+'00');g.fillStyle=q;g.beginPath();g.arc(x,y,r*1.5,0,TAU);g.fill();
+  g.fillStyle='#fffdf2';g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r*.72,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r*.72,y);g.quadraticCurveTo(x,y,x,y-r);g.fill();
+}
+function draw(t){
+  const g=el('sky').getContext('2d');g.clearRect(0,0,W,H);px+=(mx-px)*.04;py+=(my-py)*.04;
+  for(const s of stars){
+    g.globalAlpha=.45+.45*Math.sin(t/900+s.p);g.fillStyle=s.h<.18?'#c9a6ff':s.h<.34?'#a9dcff':s.h<.5?'#ffd9a0':'#fffaf0';
+    g.beginPath();g.arc(s.x*W-px*s.z*14,s.y*H-py*s.z*10,.6+s.z**4*2.6,0,TAU);g.fill();
+  }
+  glints.forEach(([x,y,r],i)=>{if(Math.abs(x*W-W/2)<350*S&&y*H>Y(50)&&y*H<Y(235))return;g.globalAlpha=.72+.28*Math.sin(t/800+i*2);glint(g,x*W-px*18,y*H-py*12,r*Math.min(W,H)/900*(.9+.14*Math.sin(t/800+i*2)),i%3?'#ffe0a8':'#d9b8ff')});
+  const k=(t%11000)/1100;
+  if(!reduce&&t>3000&&k<1){const x=W*(.95-.4*k),y=H*(.05+.2*k),l=W*.08,q=g.createLinearGradient(x,y,x+l,y-l*.45);q.addColorStop(0,'#fff');q.addColorStop(1,'#fff0');g.globalAlpha=Math.sin(k*Math.PI);g.strokeStyle=q;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y-l*.45);g.stroke()}
+  g.globalAlpha=1;
+}
+function loop(t){draw(t);requestAnimationFrame(loop)}
+
+// 여우의 털 결
+function fur(name,n,len,dir,tones){
+  const p=el('f-'+name),b=p.getBBox(),q=p.ownerSVGElement.createSVGPoint();let o='',k=0,t=0;
+  while(k<n&&t++<n*6){
+    q.x=b.x+rnd()*b.width;q.y=b.y+rnd()*b.height;const a=dir(q.x,q.y)+(rnd()-.5)*.5,l=len*(.6+rnd()*.8),x=q.x,y=q.y,ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;
+    if(!p.isPointInFill(q))continue;q.x=ex;q.y=ey;if(!p.isPointInFill(q))continue;k++;
+    o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${tones[rnd()*tones.length|0]}" opacity="${(.3+rnd()*.4).toFixed(2)}"/>`;
+  }
+  const f=el('fur-'+name);f.setAttribute('stroke-width','.9');f.innerHTML=o;
+}
+const warm=['#ffd9a3','#ffc27d','#5e2028','#7a3228','#b9552f'];
+fur('body',130,6,(x,y)=>1.57-(x-414)/70,warm);fur('head',80,4.5,(x,y)=>Math.atan2(y-458,x-417),warm);
+
+paint();let wait;
+addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(paint,180)});
+addEventListener('pointermove',e=>{mx=e.clientX/W*2-1;my=e.clientY/H*2-1});
+if(!reduce)requestAnimationFrame(loop);
+}
+</script>
+
+<script>
+{
+// 노래를 더하려면: 위에 별 버튼을 하나 더 만들고, 같은 id로 여기에 한 줄 추가
+const SONGS={
+  'song-tomorrow':{title:"내일에서 기다릴게 (I'll See You There Tomorrow)",artist:'투모로우바이투게더',id:'MtDeVpVzLhY'},
+  'song-3pm':{title:'만약 네가 4시에 온다면 (Still 3PM)',artist:'NCT WISH',id:'to6dnhwZb1E'}
+};
+const $=i=>document.getElementById(i),YT='https://www.youtube.com';
+let open=null,frame=null,began=false;
+function say(m){$('note').textContent=m;$('note').hidden=!m}
+// 배경 음악: 다른 노래를 트는 동안만 쉰다
+const BGM='wXH3ivPtIQw';
+let bg=null,bgOn=true,bgState=-1;
+function bgCall(func,...args){bg?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args}),YT)}
+function bgSync(){bgCall(bgOn&&!open?'playVideo':'pauseVideo')}
+function bgShow(){$('bgb').setAttribute('aria-pressed',bgState===1);$('bgs').textContent=bgState===1||!bgOn||open?'Mylesxiety':'화면을 누르면 시작돼요'}
+if(location.protocol!=='file:'){
+  bg=document.createElement('iframe');bg.title='배경 음악 Late night feelings';bg.allow='autoplay; encrypted-media';bg.tabIndex=-1;bg.referrerPolicy='strict-origin-when-cross-origin';
+  bg.onload=()=>bg.contentWindow.postMessage(JSON.stringify({event:'listening',id:'bgm'}),YT);
+  bg.src=YT+'/embed/'+BGM+'?autoplay=1&loop=1&playlist='+BGM+'&controls=0&disablekb=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+  $('bgv').append(bg);$('bgm').hidden=false;setTimeout(bgShow,4000);
+  addEventListener('message',e=>{
+    if(e.origin!==YT||e.source!==bg.contentWindow)return;
+    let d;try{d=JSON.parse(e.data)}catch{return}
+    if(d.event==='onReady')bgCall('setVolume',50);
+    const s=d.info?.playerState;if(s===undefined||s===bgState)return;
+    bgState=s;if(s===1&&(open||!bgOn))bgSync();bgShow();
+  });
+  // 브라우저가 소리 자동 재생을 막으면 첫 클릭이나 키 입력에 시작한다
+  const wake=e=>{if(bgOn&&!open&&bgState!==1&&bgState!==3&&!e.target.closest?.('#bgm'))bgSync()};
+  addEventListener('click',wake);addEventListener('keydown',wake);
+  $('bgb').onclick=()=>{bgOn=bgState!==1;bgSync();bgShow()};
+}
+function close(next){
+  if(!open)return;
+  const b=$(open);b.setAttribute('aria-expanded','false');b.classList.remove('playing');
+  $('frame').replaceChildren();frame=null;open=null;$('player').hidden=true;if(!next)bgSync();
+}
+function show(key){
+  if(open===key){close();return}
+  close(true);open=key;began=false;bgSync();
+  const s=SONGS[key],b=$(key);
+  b.setAttribute('aria-expanded','true');
+  const a=document.createElement('span');a.textContent=s.artist;
+  $('now').replaceChildren(s.title,a);
+  $('yt').href=YT+'/watch?v='+s.id;
+
+
+  $('player').hidden=false;say('');
+  if(location.protocol==='file:'){say('파일을 바로 열면 유튜브가 재생을 막습니다. 같은 폴더의 "음악과 함께 열기"로 열어 주세요.');return}
+  frame=document.createElement('iframe');
+  frame.title=s.artist+' - '+s.title;frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.onload=e=>e.target.contentWindow?.postMessage(JSON.stringify({event:'listening',id:key}),YT);
+  frame.src=YT+'/embed/'+s.id+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+  $('frame').append(frame);
+}
+const LINES=[
+  ['Every grown-up was a child once, though few of them remember it.','어른들도 모두 처음에는 아이였다. 하지만 그걸 기억하는 어른은 많지 않다.','헌사'],
+  ['Judging yourself is far harder than judging others.','남을 판단하는 것보다 자기 자신을 판단하는 일이 훨씬 더 어렵다.','10장, 왕'],
+  ['If you tame me, we will need each other.','네가 나를 길들이면, 우리는 서로가 필요해질 거야.','21장, 여우'],
+  ['If you come at four in the afternoon, I will start being happy at three.','네가 오후 네 시에 온다면, 나는 세 시부터 행복해지기 시작할 거야.','21장, 여우'],
+  ['Only the heart sees clearly. What matters most is hidden from the eyes.','마음으로 보아야만 잘 보여. 가장 중요한 건 눈에 보이지 않아.','21장, 여우'],
+  ['The time you gave to your rose is what makes her matter so much.','네 장미가 그토록 소중해진 건, 네가 장미에게 쏟은 시간 때문이야.','21장, 여우'],
+  ['You are forever responsible for what you have tamed.','네가 길들인 것에 대해 너는 영원히 책임이 있어.','21장, 여우'],
+  ['The desert is beautiful because somewhere it hides a well.','사막이 아름다운 건, 어딘가에 우물을 숨기고 있기 때문이야.','24장, 어린왕자'],
+  ['Let yourself be tamed, and you risk shedding a few tears.','누군가에게 길들여졌다면, 조금 울게 될지도 모른다.','25장, 조종사'],
+  ['When you look up at night, it will be as if all the stars were laughing.','네가 밤하늘을 올려다보면, 모든 별이 웃고 있는 것처럼 보일 거야.','26장, 어린왕자']
+];
+$('lines').innerHTML=LINES.map(([e,k,b])=>`<li><p class="en" lang="en">${e}</p><p class="ko">(${k})</p><p class="by">${b}</p></li>`).join('');
+for(const i of ['moonhit'])$(i).addEventListener('click',()=>$('quotes').showModal());
+for(const b of document.querySelectorAll('[data-dialog]')){
+  const w=$(b.dataset.dialog);
+  b.addEventListener('click',()=>w.showModal());
+  w.addEventListener('click',e=>{if(e.target===w)w.close()});
+}
+for(const k in SONGS)$(k).addEventListener('click',()=>show(k));
+$('close').addEventListener('click',()=>{const k=open;close();$(k)?.focus()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))close()});
+addEventListener('message',e=>{
+  if(e.origin!==YT||!frame||e.source!==frame.contentWindow)return;
+  let d;try{d=JSON.parse(e.data)}catch{return}
+  if(d.event==='onError')say('여기서는 이 곡을 재생할 수 없습니다. 아래 링크로 들어 주세요.');
+  const st=d.info?.playerState;
+  if(st===undefined)return;
+  $(open).classList.toggle('playing',st===1);
+  if(st===1){began=true;say('')}
+  else if(st===-1&&began)say('유튜브가 이 화면에서의 재생을 멈췄습니다. 아래 링크를 누르면 유튜브에서 들을 수 있습니다.');
+});
+}
+</script>
+</body>
+</html>
